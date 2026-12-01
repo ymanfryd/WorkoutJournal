@@ -9,9 +9,9 @@ A minimalist strength-training tracker built with modern React Native. Log worko
 
 ## Screenshots
 
-| Sign in | Workout | History | Detail | Stats |
+| Workout | Exercises| History | Detail | Stats |
 |---|---|---|---|---|
-| <img src="docs/screenshots/signin.png" width="180"/> | <img src="docs/screenshots/workout.png" width="180"/> | <img src="docs/screenshots/history.png" width="180"/> | <img src="docs/screenshots/detail.png" width="180"/> | <img src="docs/screenshots/stats.png" width="180"/> |
+| <img src="docs/screenshots/workout.png" width="180"/> | <img src="docs/screenshots/exercises.png" width="180"/> | <img src="docs/screenshots/history.png" width="180"/> | <img src="docs/screenshots/detail.png" width="180"/> | <img src="docs/screenshots/stats.png" width="180"/> |
 
 ## Try it
 
@@ -25,7 +25,7 @@ Or grab any version from [Releases](https://github.com/ymanfryd/WorkoutJournal/r
 
 - **Start a workout** from the Workout tab — creates an empty active workout.
 - **Add exercises** from a curated library or your own custom ones.
-- **Log sets** — weight × reps, mark completed, delete individual sets.
+- **Log sets** — weight × reps, delete individual sets.
 - **Finish workout** — captures duration, moves to History.
 - **Browse history** — swipe left on any workout to delete, tap for full breakdown.
 - **Manage exercises** — 10 preset exercises + your own custom ones, grouped by muscle.
