@@ -1,7 +1,7 @@
-import {haptics} from '@/haptics';
-import {colors, radius} from '@/theme';
-import React, {useEffect} from 'react';
-import {useTranslation} from 'react-i18next';
+import { haptics } from '@/haptics';
+import { colors, radius } from '@/theme';
+import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   StyleSheet,
   View,
@@ -20,7 +20,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import {scheduleOnRN} from 'react-native-worklets';
+import { scheduleOnRN } from 'react-native-worklets';
 
 const OPEN_POSITION = -100;
 const SNAP_THRESHOLD = -50;
@@ -42,7 +42,7 @@ const CardWithGesture = ({
 }: Props) => {
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   useEffect(() => {
     translateX.value = 0;
@@ -76,7 +76,7 @@ const CardWithGesture = ({
   const composed = useCompetingGestures(pan, tap);
 
   const cardStyle = useAnimatedStyle(() => ({
-    transform: [{translateX: translateX.value}],
+    transform: [{ translateX: translateX.value }],
   }));
 
   return (

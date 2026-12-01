@@ -1,4 +1,5 @@
 import { useAddExerciseToWorkout } from '@/hooks/useAddExerciseToWorkout';
+import { useReplaceExerciseInWorkout } from '@/hooks/useReplaceExerciseInWorkout';
 import { useExercises } from '@/hooks/useExercises';
 import { colors, radius, spacing } from '@/theme';
 import { FlashList } from '@shopify/flash-list';
@@ -10,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useWorkouts } from '@/hooks/useWorkouts';
@@ -21,9 +22,14 @@ import ExerciseFilters, {
 } from '@/components/ExerciseFilters';
 
 const PickExercise = () => {
+  const route = useRoute();
+  const replaceExerciseId = (
+    route.params as { replaceExerciseId?: string } | undefined
+  )?.replaceExerciseId;
   const { data, isLoading } = useExercises();
   const { data: workouts = [] } = useWorkouts();
-  const { mutate } = useAddExerciseToWorkout();
+  const { mutate: addExercise } = useAddExerciseToWorkout();
+  const { mutate: replaceExercise } = useReplaceExerciseInWorkout();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<MuscleGroup | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,18 +62,29 @@ const PickExercise = () => {
   const onPickExercise = (id: string) => {
     setPendingId(id);
     const exercise = data?.find(item => item.id === id);
-    mutate(
-      {
-        exerciseId: id,
-        workingWeight: exercise
-          ? getWorkingWeight(exercise, workouts)
-          : undefined,
-      },
-      {
-        onSuccess: () => navigation.goBack(),
-        onSettled: () => setPendingId(null),
-      },
-    );
+    if (replaceExerciseId) {
+      replaceExercise(
+        {
+          workoutExerciseId: replaceExerciseId,
+          exerciseId: id,
+        },
+        {
+          onSettled: () => setPendingId(null),
+        },
+      );
+    } else {
+      addExercise(
+        {
+          exerciseId: id,
+          workingWeight: exercise
+            ? getWorkingWeight(exercise, workouts)
+            : undefined,
+        },
+        {
+          onSettled: () => setPendingId(null),
+        },
+      );
+    }
   };
 
   if (isLoading) return <ActivityIndicator />;

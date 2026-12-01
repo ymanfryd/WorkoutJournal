@@ -1,6 +1,6 @@
 import Button from '@/ui/Button';
 import ScreenLayout from '@/ui/ScreenLayout';
-import {colors, radius, spacing} from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 import {
   ActivityIndicator,
   Keyboard,
@@ -14,8 +14,8 @@ import {
   TextInput,
   Pressable,
 } from 'react-native';
-import {useActiveWorkout} from '@/hooks/useActiveWorkout';
-import {useCreateWorkout} from '@/hooks/useCreateWorkout';
+import { useActiveWorkout } from '@/hooks/useActiveWorkout';
+import { useCreateWorkout } from '@/hooks/useCreateWorkout';
 import {
   getExercises,
   type Exercise,
@@ -28,25 +28,25 @@ import {
   WorkoutSet,
   deleteEmptyActiveWorkout,
 } from '@/api/workouts';
-import {useNavigation} from '@react-navigation/native';
-import {useExercises} from '@/hooks/useExercises';
+import { useNavigation } from '@react-navigation/native';
+import { useExercises } from '@/hooks/useExercises';
 import CardWithGesture from '@/components/CardWithGesture';
-import {useRef, useState} from 'react';
-import {useUpdateSet} from '@/hooks/useUpdateSet';
-import {useAddSet} from '@/hooks/useAddSet';
-import {useDeleteExerciseFromWorkout} from '@/hooks/useDeleteExerciseFromWorkout';
-import {useFinishWorkout} from '@/hooks/useFinishWorkout';
-import {useDeleteSet} from '@/hooks/useDeleteSet';
-import {useFormatDate} from '@/utils/formatDate';
+import { useRef, useState } from 'react';
+import { useUpdateSet } from '@/hooks/useUpdateSet';
+import { useAddSet } from '@/hooks/useAddSet';
+import { useDeleteExerciseFromWorkout } from '@/hooks/useDeleteExerciseFromWorkout';
+import { useFinishWorkout } from '@/hooks/useFinishWorkout';
+import { useDeleteSet } from '@/hooks/useDeleteSet';
+import { useFormatDate } from '@/utils/formatDate';
 import RestTimer from '@/components/RestTimer';
-import {useTranslation} from 'react-i18next';
-import {useQueryClient} from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import MuscleMap from '@/components/MuscleMap';
-import type {MuscleId} from '@/data/muscles';
-import {
-  collectWorkoutMuscles,
-} from '@/utils/workoutMuscles';
-import {useScrollInputIntoView} from '@/hooks/useScrollInputIntoView';
+import type { MuscleId } from '@/data/muscles';
+import { collectWorkoutMuscles } from '@/utils/workoutMuscles';
+import { useScrollInputIntoView } from '@/hooks/useScrollInputIntoView';
+import { useMoveExerciseInWorkout } from '@/hooks/useMoveExerciseInWorkout';
+import ExerciseOrderControls from '@/components/ExerciseOrderControls';
 
 function InputRow({
   label,
@@ -98,29 +98,12 @@ function SetRow({
 }) {
   const [weight, setWeight] = useState(set.weight.toString());
   const [reps, setReps] = useState(set.reps.toString());
-  const {mutate: update} = useUpdateSet();
-  const {mutate: removeSet, isPending: setRemoving} = useDeleteSet();
-  const {t} = useTranslation();
-  const canComplete = Number.parseInt(reps, 10) > 0;
+  const { mutate: update } = useUpdateSet();
+  const { mutate: removeSet, isPending: setRemoving } = useDeleteSet();
+  const { t } = useTranslation();
 
   return (
     <View style={styles.setRow}>
-      <Pressable
-        disabled={!set.completed && !canComplete}
-        accessibilityRole="checkbox"
-        accessibilityState={{checked: set.completed}}
-        onPress={() =>
-          update({
-            workoutExerciseId,
-            setId: set.id,
-            patch: {completed: !set.completed},
-          })
-        }
-        style={[styles.setCompletion, set.completed && styles.setCompletionDone]}>
-        <Text style={[styles.setCompletionText, set.completed && styles.setCompletionTextDone]}>
-          {set.completed ? '✓' : ''}
-        </Text>
-      </Pressable>
       {category !== 'bodyweight' && (
         <InputRow
           label={t('workout.weight')}
@@ -131,7 +114,7 @@ function SetRow({
             update({
               workoutExerciseId,
               setId: set.id,
-              patch: {weight: parseFloat(weight.replace(',', '.')) || 0},
+              patch: { weight: parseFloat(weight.replace(',', '.')) || 0 },
             })
           }
         />
@@ -145,7 +128,7 @@ function SetRow({
           update({
             workoutExerciseId,
             setId: set.id,
-            patch: {reps: parseInt(reps, 10) || 0},
+            patch: { reps: parseInt(reps, 10) || 0 },
           })
         }
       />
@@ -155,8 +138,9 @@ function SetRow({
         accessibilityLabel={t('workout.remove')}
         style={styles.removeSetButton}
         onPress={() => {
-          removeSet({workoutExerciseId, setId: set.id});
-        }}>
+          removeSet({ workoutExerciseId, setId: set.id });
+        }}
+      >
         {setRemoving ? (
           <ActivityIndicator color={colors.textMuted} />
         ) : (
@@ -175,6 +159,12 @@ function WorkoutExerciseCard({
   primaryMuscles,
   secondaryMuscles,
   focusInput,
+  exerciseIndex,
+  exerciseCount,
+  onMoveUp,
+  onMoveDown,
+  onEdit,
+  isMoving,
 }: {
   workoutExercise: WorkoutExercise;
   exerciseId: string;
@@ -183,22 +173,47 @@ function WorkoutExerciseCard({
   primaryMuscles: MuscleId[];
   secondaryMuscles: MuscleId[];
   focusInput: (input: TextInput | null) => void;
+  exerciseIndex: number;
+  exerciseCount: number;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onEdit: () => void;
+  isMoving: boolean;
 }) {
-  const {mutate: addSet, isPending: isAdding} = useAddSet();
-  const {mutate: deleteExercise, isPending: isDeleting} =
+  const { mutate: addSet, isPending: isAdding } = useAddSet();
+  const { mutate: deleteExercise, isPending: isDeleting } =
     useDeleteExerciseFromWorkout();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <CardWithGesture
       id={workoutExercise.id}
       onPress={() => {}}
       deletePending={isDeleting}
-      onDelete={() => deleteExercise(workoutExercise.id)}>
+      onDelete={() => deleteExercise(workoutExercise.id)}
+    >
       <View style={styles.awExerciseCard}>
-        <Text style={styles.awExerciseName}>
-          {t(`exerciseNames.${exerciseId}`, {defaultValue: exerciseName})}
-        </Text>
+        <View style={styles.awExerciseHeader}>
+          <View style={styles.awExerciseHeading}>
+            <Text style={styles.awExerciseOrder}>{exerciseIndex + 1}.</Text>
+            <Text style={styles.awExerciseName}>
+              {t(`exerciseNames.${exerciseId}`, {
+                defaultValue: exerciseName,
+              })}
+            </Text>
+          </View>
+          <View style={styles.awExerciseActions}>
+            <ExerciseOrderControls
+              onMoveUp={onMoveUp}
+              onMoveDown={onMoveDown}
+              disableMoveUp={exerciseIndex === 0 || isMoving}
+              disableMoveDown={exerciseIndex === exerciseCount - 1 || isMoving}
+            />
+            <Pressable onPress={onEdit}>
+              <Text style={styles.awEdit}>{t('common.edit')}</Text>
+            </Pressable>
+          </View>
+        </View>
         <Text style={styles.awExerciseMeta}>
           {t('workout.setProgress', {
             completed: workoutExercise.sets.filter(set => set.completed).length,
@@ -223,7 +238,8 @@ function WorkoutExerciseCard({
         <Pressable
           style={styles.addSetButton}
           disabled={isAdding}
-          onPress={() => addSet(workoutExercise.id)}>
+          onPress={() => addSet(workoutExercise.id)}
+        >
           {isAdding ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
@@ -240,21 +256,25 @@ const REST_PRESETS = [60, 90, 120];
 function ActiveWorkoutBody({
   workout,
   onAddExercise,
+  onEditExercise,
 }: {
   workout: Workout;
   onFinishPress: () => void;
   onAddExercise: () => void;
+  onEditExercise: (exerciseId: string) => void;
 }) {
-  const {data: exercises, isLoading} = useExercises();
+  const { data: exercises, isLoading } = useExercises();
+  const moveExercise = useMoveExerciseInWorkout();
   const [restDuration, setRestDuration] = useState<number | null>(null);
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const scrollRef = useRef<ScrollView | null>(null);
-  const {focusInput, handleScroll} = useScrollInputIntoView(scrollRef);
+  const { focusInput, handleScroll } = useScrollInputIntoView(scrollRef);
 
   return (
     <KeyboardAvoidingView
       style={styles.awBody}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.awContent}
@@ -267,30 +287,45 @@ function ActiveWorkoutBody({
           <Text style={styles.awSectionLabel}>
             {t('workout.exercisesLabel')}
           </Text>
-
           {isLoading && <ActivityIndicator color={colors.primary} />}
 
           {!isLoading && workout.exercises.length === 0 && (
             <Text style={styles.awEmpty}>{t('workout.noExercises')}</Text>
           )}
 
-          {!isLoading &&
-            workout.exercises.map(we => {
-              const ex = exercises?.find(e => e.id === we.exerciseId);
-              if (ex)
-                return (
-                  <WorkoutExerciseCard
-                    key={we.id}
-                    workoutExercise={we}
-                    exerciseId={ex.id}
-                    exerciseName={ex.name}
-                    exerciseCategory={ex.category}
-                    primaryMuscles={ex.primaryMuscles}
-                    secondaryMuscles={ex.secondaryMuscles}
-                    focusInput={focusInput}
-                  />
-                );
-            })}
+                  {!isLoading &&
+                    workout.exercises.map((we, exerciseIndex) => {
+                      const ex = exercises?.find(e => e.id === we.exerciseId);
+                      if (ex)
+                        return (
+                          <WorkoutExerciseCard
+                            key={we.id}
+                            workoutExercise={we}
+                            exerciseId={ex.id}
+                            exerciseName={ex.name}
+                            exerciseCategory={ex.category}
+                            primaryMuscles={ex.primaryMuscles}
+                            secondaryMuscles={ex.secondaryMuscles}
+                            focusInput={focusInput}
+                            exerciseIndex={exerciseIndex}
+                            exerciseCount={workout.exercises.length}
+                            onMoveUp={() =>
+                              moveExercise.mutate({
+                                workoutExerciseId: we.id,
+                                targetIndex: exerciseIndex - 1,
+                              })
+                            }
+                            onMoveDown={() =>
+                              moveExercise.mutate({
+                                workoutExerciseId: we.id,
+                                targetIndex: exerciseIndex + 1,
+                              })
+                            }
+                            onEdit={() => onEditExercise(we.id)}
+                            isMoving={moveExercise.isPending}
+                          />
+                        );
+                    })}
         </View>
       </ScrollView>
 
@@ -310,33 +345,32 @@ function ActiveWorkoutBody({
               <Pressable
                 key={seconds}
                 onPress={() => setRestDuration(seconds)}
-                style={({pressed}) => [
+                style={({ pressed }) => [
                   styles.restPreset,
                   pressed && styles.restPresetPressed,
-                ]}>
+                ]}
+              >
                 <Text style={styles.restPresetText}>{seconds}s</Text>
               </Pressable>
             ))}
           </View>
         )}
-        <Button
-          text={t('workout.addExercise')}
-          onPress={onAddExercise}
-        />
+        <Button text={t('workout.addExercise')} onPress={onAddExercise} />
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-function CloseButton({onPress}: {onPress: () => void}) {
+function CloseButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
-      style={({pressed}) => [
+      style={({ pressed }) => [
         styles.closeButton,
         pressed && styles.closeButtonPressed,
-      ]}>
+      ]}
+    >
       <Text style={styles.closeButtonText}>×</Text>
     </Pressable>
   );
@@ -353,20 +387,18 @@ function FinishWorkoutModal({
   onClose: () => void;
   isPending: boolean;
 }) {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}>
+      onRequestClose={onClose}
+    >
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <View style={styles.modalContent}>
-          <Pressable
-            style={styles.modalClose}
-            onPress={onClose}
-            hitSlop={8}>
+          <Pressable style={styles.modalClose} onPress={onClose} hitSlop={8}>
             <Text style={styles.modalCloseText}>×</Text>
           </Pressable>
           <Text style={styles.modalTitle}>
@@ -396,7 +428,7 @@ function WorkoutSummaryModal({
   visible: boolean;
   onClose: () => void;
 }) {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const hasMuscles = primaryMuscles.length > 0 || secondaryMuscles.length > 0;
 
   return (
@@ -404,13 +436,15 @@ function WorkoutSummaryModal({
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}>
+      onRequestClose={onClose}
+    >
       <View style={styles.summaryOverlay}>
         <View style={styles.summaryContent}>
           <ScrollView
             style={styles.summaryScroll}
             contentContainerStyle={styles.summaryScrollContent}
-            showsVerticalScrollIndicator={false}>
+            showsVerticalScrollIndicator={false}
+          >
             <Text style={styles.summaryTitle}>{t('workout.summaryTitle')}</Text>
             <Text style={styles.summarySubtitle}>
               {t('workout.summarySubtitle')}
@@ -435,17 +469,21 @@ function WorkoutSummaryModal({
 function WorkoutScreen() {
   const activeWorkout = useActiveWorkout();
   const createWorkout = useCreateWorkout();
-  const {data: exerciseCatalog} = useExercises();
+  const { data: exerciseCatalog } = useExercises();
   const formatDate = useFormatDate();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   const workout = activeWorkout.data;
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [showWorkoutSummary, setShowWorkoutSummary] = useState(false);
   const [isPreparingFinish, setIsPreparingFinish] = useState(false);
   const [workoutMuscleSummary, setWorkoutMuscleSummary] =
-    useState<WorkoutMuscleSummary>({primaryMuscles: [], secondaryMuscles: []});
-  const {mutateAsync: finishWorkout, isPending: isFinishing} = useFinishWorkout();
+    useState<WorkoutMuscleSummary>({
+      primaryMuscles: [],
+      secondaryMuscles: [],
+    });
+  const { mutateAsync: finishWorkout, isPending: isFinishing } =
+    useFinishWorkout();
   const navigation = useNavigation();
   const queryClient = useQueryClient();
 
@@ -467,7 +505,7 @@ function WorkoutScreen() {
       }
       await finishWorkout(muscles);
       setWorkoutMuscleSummary(
-        muscles ?? {primaryMuscles: [], secondaryMuscles: []},
+        muscles ?? { primaryMuscles: [], secondaryMuscles: [] },
       );
       setShowFinishModal(false);
       setShowWorkoutSummary(true);
@@ -482,8 +520,8 @@ function WorkoutScreen() {
     if (workout && workout.exercises.length === 0) {
       // Empty workout — delete without confirmation
       await deleteEmptyActiveWorkout();
-      queryClient.invalidateQueries({queryKey: ['workouts']});
-      queryClient.invalidateQueries({queryKey: ['activeWorkout']});
+      queryClient.invalidateQueries({ queryKey: ['workouts'] });
+      queryClient.invalidateQueries({ queryKey: ['activeWorkout'] });
     } else {
       setShowFinishModal(true);
     }
@@ -493,16 +531,20 @@ function WorkoutScreen() {
     <ScreenLayout
       title={t('workout.title')}
       subtitle={workout ? formatDate(workout.date) : undefined}
-      rightSlot={
-        workout ? (
-          <CloseButton onPress={handleFinish} />
-        ) : undefined
-      }>
+      rightSlot={workout ? <CloseButton onPress={handleFinish} /> : undefined}
+    >
       {workout ? (
         <ActiveWorkoutBody
           workout={workout}
           onFinishPress={handleFinish}
-          onAddExercise={() => navigation.navigate('PickExercise')}
+          onAddExercise={() =>
+            (navigation as { navigate: (screen: string, params?: unknown) => void }).navigate('PickExercise')
+          }
+          onEditExercise={(exerciseId) =>
+            (navigation as { navigate: (screen: string, params?: unknown) => void }).navigate('PickExercise', {
+              replaceExerciseId: exerciseId,
+            })
+          }
         />
       ) : (
         <View style={styles.emptyBlock}>
@@ -590,6 +632,25 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
     fontWeight: '600',
+    flex: 1,
+  },
+  awExerciseHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  awExerciseHeading: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  awExerciseActions: { alignItems: 'flex-end', gap: spacing.xs },
+  awEdit: { color: colors.primary, fontSize: 13 },
+  awExerciseOrder: {
+    color: colors.textMuted,
+    fontSize: 14,
   },
   awExerciseMeta: {
     color: colors.textMuted,
@@ -653,28 +714,6 @@ const styles = StyleSheet.create({
   removeSetText: {
     color: colors.danger,
     fontSize: 13,
-  },
-  setCompletion: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.sm,
-    borderWidth: 1.5,
-    borderColor: colors.textMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  setCompletionDone: {
-    backgroundColor: colors.success,
-    borderColor: colors.success,
-  },
-  setCompletionText: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
-  setCompletionTextDone: {
-    color: colors.background,
   },
   setInput: {
     backgroundColor: colors.surfaceElevated,
