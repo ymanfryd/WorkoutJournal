@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,18 +8,18 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {useNavigation, useRoute} from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import Button from '@/ui/Button';
-import {colors, radius, spacing} from '@/theme';
-import {useCreateExercise} from '@/hooks/useCreateExercise';
-import {useUpdateExercise} from '@/hooks/useUpdateExercise';
-import {useExerciseById} from '@/hooks/useExerciseById';
-import type {ExerciseCategory, MuscleGroup} from '@/api/exercises';
-import {MUSCLES, type MuscleId} from '@/data/muscles';
-import {useTranslation} from 'react-i18next';
-import {useWorkouts} from '@/hooks/useWorkouts';
-import {getWorkingWeight} from '@/utils/workingWeight';
+import { colors, radius, spacing } from '@/theme';
+import { useCreateExercise } from '@/hooks/useCreateExercise';
+import { useUpdateExercise } from '@/hooks/useUpdateExercise';
+import { useExerciseById } from '@/hooks/useExerciseById';
+import type { ExerciseCategory, MuscleGroup } from '@/api/exercises';
+import { MUSCLES, type MuscleId } from '@/data/muscles';
+import { useTranslation } from 'react-i18next';
+import { useWorkouts } from '@/hooks/useWorkouts';
+import { getWorkingWeight } from '@/utils/workingWeight';
 
 const CATEGORIES: ExerciseCategory[] = [
   'barbell',
@@ -40,7 +40,7 @@ const MUSCLE_GROUPS: MuscleGroup[] = [
 function EditExerciseScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const exerciseId = (route.params as {id?: string} | undefined)?.id;
+  const exerciseId = (route.params as { id?: string } | undefined)?.id;
   const existingExercise = useExerciseById(exerciseId);
   const createExercise = useCreateExercise();
   const updateExercise = useUpdateExercise();
@@ -51,38 +51,29 @@ function EditExerciseScreen() {
   const [muscleSelection, setMuscleSelection] = useState<{
     primary: MuscleId[];
     secondary: MuscleId[];
-  }>({primary: [], secondary: []});
+  }>({ primary: [], secondary: [] });
   const [workingWeight, setWorkingWeight] = useState('');
   const workingWeightEdited = useRef(false);
-  const {data: workouts = []} = useWorkouts();
+  const { data: workouts = [] } = useWorkouts();
   const hydratedExerciseId = useRef<string | null>(null);
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const isPending = createExercise.isPending || updateExercise.isPending;
 
   useEffect(() => {
     const exercise = existingExercise.data;
     if (!exercise || hydratedExerciseId.current === exercise.id) return;
+    const primary = Array.from(new Set(exercise.primaryMuscles));
     const primaryGroup = MUSCLES.find(
-      muscle => muscle.id === exercise.primaryMuscles[0],
+      muscle => muscle.id === primary[0],
     )?.group;
-    const primary = primaryGroup
-      ? exercise.primaryMuscles.filter(
-          id => MUSCLES.find(muscle => muscle.id === id)?.group === primaryGroup,
-        )
-      : [];
-    const movedToSecondary = primaryGroup
-      ? exercise.primaryMuscles.filter(
-          id => MUSCLES.find(muscle => muscle.id === id)?.group !== primaryGroup,
-        )
-      : [];
     setName(exercise.name);
     setCategory(exercise.category);
     setMusclePickerGroup(primaryGroup ?? exercise.muscleGroup);
     setMuscleSelection({
       primary,
-      secondary: Array.from(
-        new Set([...exercise.secondaryMuscles, ...movedToSecondary]),
-      ).filter(id => !primary.includes(id)),
+      secondary: Array.from(new Set(exercise.secondaryMuscles)).filter(
+        id => !primary.includes(id),
+      ),
     });
     hydratedExerciseId.current = exercise.id;
   }, [existingExercise.data]);
@@ -91,7 +82,9 @@ function EditExerciseScreen() {
     const exercise = existingExercise.data;
     if (!exercise || workingWeightEdited.current) return;
     setWorkingWeight(
-      (exercise.workingWeight ?? getWorkingWeight(exercise, workouts))?.toString() ?? '',
+      (
+        exercise.workingWeight ?? getWorkingWeight(exercise, workouts)
+      )?.toString() ?? '',
     );
   }, [existingExercise.data, workouts]);
 
@@ -123,13 +116,6 @@ function EditExerciseScreen() {
 
   function togglePrimaryMuscle(id: MuscleId) {
     setMuscleSelection(current => {
-      const muscleGroupForId = MUSCLES.find(muscle => muscle.id === id)?.group;
-      const currentPrimaryGroup = MUSCLES.find(
-        muscle => muscle.id === current.primary[0],
-      )?.group;
-      const selectingNewGroup =
-        current.primary.length > 0 && currentPrimaryGroup !== muscleGroupForId;
-
       if (current.primary.includes(id)) {
         return {
           ...current,
@@ -138,19 +124,16 @@ function EditExerciseScreen() {
       }
 
       return {
-        primary: selectingNewGroup ? [id] : [...current.primary, id],
-        secondary: Array.from(
-          new Set([
-            ...current.secondary,
-            ...(selectingNewGroup ? current.primary : []),
-          ]),
-        ).filter(muscleId => muscleId !== id),
+        primary: [...current.primary, id],
+        secondary: current.secondary.filter(muscleId => muscleId !== id),
       };
     });
   }
 
   const parsedWorkingWeight =
-    workingWeight.trim() === '' ? undefined : Number(workingWeight.replace(',', '.'));
+    workingWeight.trim() === ''
+      ? undefined
+      : Number(workingWeight.replace(',', '.'));
   const canSave =
     name.trim().length > 0 &&
     !isPending &&
@@ -162,15 +145,16 @@ function EditExerciseScreen() {
       name: name.trim(),
       category,
       muscleGroup:
-        MUSCLES.find(muscle => muscle.id === muscleSelection.primary[0])?.group ??
-        musclePickerGroup,
+        MUSCLES.find(muscle => muscle.id === muscleSelection.primary[0])
+          ?.group ?? musclePickerGroup,
       primaryMuscles: muscleSelection.primary,
       secondaryMuscles: muscleSelection.secondary,
-      workingWeight: category === 'bodyweight' ? undefined : parsedWorkingWeight,
+      workingWeight:
+        category === 'bodyweight' ? undefined : parsedWorkingWeight,
     };
-    const callbacks = {onSuccess: () => navigation.goBack()};
+    const callbacks = { onSuccess: () => navigation.goBack() };
     if (exerciseId) {
-      updateExercise.mutate({id: exerciseId, exercise}, callbacks);
+      updateExercise.mutate({ id: exerciseId, exercise }, callbacks);
     } else {
       createExercise.mutate(exercise, callbacks);
     }
@@ -252,7 +236,9 @@ function EditExerciseScreen() {
         )}
 
         <View style={styles.field}>
-          <Text style={styles.label}>{t('editExercise.musclePickerGroup')}</Text>
+          <Text style={styles.label}>
+            {t('editExercise.musclePickerGroup')}
+          </Text>
           <View style={styles.chipRow}>
             {MUSCLE_GROUPS.map(m => (
               <Chip
@@ -279,12 +265,21 @@ function EditExerciseScreen() {
           {renderMuscleChoices(
             muscleSelection.secondary,
             id => {
-              setMuscleSelection(current => ({
-                primary: current.primary.filter(muscleId => muscleId !== id),
-                secondary: current.secondary.includes(id)
-                  ? current.secondary.filter(muscleId => muscleId !== id)
-                  : [...current.secondary, id],
-              }));
+              setMuscleSelection(current => {
+                if (current.secondary.includes(id)) {
+                  return {
+                    ...current,
+                    secondary: current.secondary.filter(
+                      muscleId => muscleId !== id,
+                    ),
+                  };
+                }
+
+                return {
+                  primary: current.primary.filter(muscleId => muscleId !== id),
+                  secondary: [...current.secondary, id],
+                };
+              });
             },
             colors.muscleSecondary,
           )}
@@ -315,14 +310,16 @@ function Chip({
       style={[
         styles.chip,
         active &&
-          (activeColor ? {backgroundColor: activeColor} : styles.chipActive),
-      ]}>
+          (activeColor ? { backgroundColor: activeColor } : styles.chipActive),
+      ]}
+    >
       <Text
         style={[
           styles.chipText,
           active && styles.chipTextActive,
           active && activeColor && styles.muscleChipTextActive,
-        ]}>
+        ]}
+      >
         {label}
       </Text>
     </Pressable>
