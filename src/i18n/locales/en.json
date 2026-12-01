@@ -5,7 +5,8 @@
     "save": "Save",
     "delete": "Delete",
     "today": "Today",
-    "yes": "Yes"
+    "yes": "Yes",
+    "edit": "Edit"
   },
   "tabs": {
     "workout": "Workout",
@@ -127,6 +128,8 @@
     "weight": "Weight",
     "reps": "Reps",
     "remove": "Remove",
+    "moveExerciseUp": "Move exercise up",
+    "moveExerciseDown": "Move exercise down",
     "sets_one": "{{count}} set",
     "sets_other": "{{count}} sets",
     "exercisesCount_one": "{{count}} exercise",

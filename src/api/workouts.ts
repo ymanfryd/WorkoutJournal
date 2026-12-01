@@ -1,7 +1,7 @@
-import {storage} from '@/storage/mmkv';
-import {delay} from '@/utils/delay';
-import type {MuscleId} from '@/data/muscles';
-import {increaseExerciseWorkingWeights} from '@/api/exercises';
+import { storage } from '@/storage/mmkv';
+import { delay } from '@/utils/delay';
+import type { MuscleId } from '@/data/muscles';
+import { increaseExerciseWorkingWeights } from '@/api/exercises';
 
 export type WorkoutSet = {
   id: string;
@@ -31,7 +31,6 @@ export type Workout = {
   duration?: number;
   muscleSummary?: WorkoutMuscleSummary;
   planId?: string;
-  completionTracking?: boolean;
 };
 
 const KEY = 'workouts';
@@ -44,16 +43,6 @@ function readAll(): Workout[] {
     return DEFAULT_WORKOUTS;
   }
   const workouts = JSON.parse(raw) as Workout[];
-  let migrated = false;
-  for (const workout of workouts) {
-    if (workout.completionTracking !== undefined) continue;
-    workout.completionTracking = true;
-    for (const exercise of workout.exercises) {
-      for (const set of exercise.sets) set.completed = !workout.isActive;
-    }
-    migrated = true;
-  }
-  if (migrated) writeAll(workouts);
   return workouts;
 }
 
@@ -70,7 +59,7 @@ export async function createWorkout(plan?: {
   id: string;
   exercises: Array<{
     exerciseId: string;
-    sets: Array<{reps: number; weight: number}>;
+    sets: Array<{ reps: number; weight: number }>;
   }>;
 }): Promise<Workout> {
   await delay(500);
@@ -81,20 +70,24 @@ export async function createWorkout(plan?: {
   const workout: Workout = {
     id: Date.now().toString(),
     date: Date.now(),
-    exercises: plan?.exercises.map((exercise, exerciseIndex) => ({
-      id: `${Date.now()}-${exerciseIndex}-${Math.random().toString(36).slice(2, 6)}`,
-      exerciseId: exercise.exerciseId,
-      sets: exercise.sets.map((set, setIndex) => ({
-        id: `${Date.now()}-${exerciseIndex}-${setIndex}-${Math.random().toString(36).slice(2, 6)}`,
-        reps: set.reps,
-        weight: set.weight,
-        targetReps: set.reps,
-        targetWeight: set.weight,
-        completed: false,
-      })),
-    })) ?? [],
+    exercises:
+      plan?.exercises.map((exercise, exerciseIndex) => ({
+        id: `${Date.now()}-${exerciseIndex}-${Math.random()
+          .toString(36)
+          .slice(2, 6)}`,
+        exerciseId: exercise.exerciseId,
+        sets: exercise.sets.map((set, setIndex) => ({
+          id: `${Date.now()}-${exerciseIndex}-${setIndex}-${Math.random()
+            .toString(36)
+            .slice(2, 6)}`,
+          reps: set.reps,
+          weight: set.weight,
+          targetReps: set.reps,
+          targetWeight: set.weight,
+          completed: true,
+        })),
+      })) ?? [],
     isActive: true,
-    completionTracking: true,
     planId: plan?.id,
   };
   workouts.unshift(workout);
@@ -139,6 +132,44 @@ export async function addExerciseToActiveWorkout(input: {
   writeAll(workouts);
 }
 
+export async function replaceExerciseInActiveWorkout(input: {
+  workoutExerciseId: string;
+  exerciseId: string;
+}): Promise<void> {
+  await delay(200);
+  const workouts = readAll();
+  const active = workouts.find(workout => workout.isActive);
+  const exercise = active?.exercises.find(
+    item => item.id === input.workoutExerciseId,
+  );
+  if (!exercise) throw new Error('Exercise not found');
+
+  exercise.exerciseId = input.exerciseId;
+  writeAll(workouts);
+}
+
+export async function moveExerciseInActiveWorkout(input: {
+  workoutExerciseId: string;
+  targetIndex: number;
+}): Promise<void> {
+  const workouts = readAll();
+  const active = workouts.find(workout => workout.isActive);
+  if (!active) throw new Error('No active workout');
+
+  const currentIndex = active.exercises.findIndex(
+    exercise => exercise.id === input.workoutExerciseId,
+  );
+  if (currentIndex < 0) throw new Error('Exercise not found');
+
+  const targetIndex = input.targetIndex;
+  if (targetIndex < 0 || targetIndex >= active.exercises.length) return;
+
+  const [exercise] = active.exercises.splice(currentIndex, 1);
+  if (!exercise) return;
+  active.exercises.splice(targetIndex, 0, exercise);
+  writeAll(workouts);
+}
+
 export function getActiveWorkout(): Workout | null {
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
@@ -180,7 +211,7 @@ export async function updateSet(input: {
   patch: Partial<WorkoutSet>;
 }) {
   await delay(150);
-  const {workoutExerciseId, setId, patch} = input;
+  const { workoutExerciseId, setId, patch } = input;
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
   const exercise = activeWorkout?.exercises.find(
@@ -202,7 +233,7 @@ export async function deleteSet(input: {
   setId: string;
 }) {
   await delay(150);
-  const {workoutExerciseId, setId} = input;
+  const { workoutExerciseId, setId } = input;
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
   const exercise = activeWorkout?.exercises.find(
@@ -219,7 +250,9 @@ export async function deleteSet(input: {
   writeAll(workouts);
 }
 
-export async function finishActiveWorkout(muscleSummary?: WorkoutMuscleSummary) {
+export async function finishActiveWorkout(
+  muscleSummary?: WorkoutMuscleSummary,
+) {
   await delay(150);
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
@@ -236,7 +269,12 @@ export async function finishActiveWorkout(muscleSummary?: WorkoutMuscleSummary) 
         .filter(set => set.completed && set.weight > 0)
         .map(set => set.weight);
       return completedWeights.length
-        ? [{exerciseId: exercise.exerciseId, weight: Math.max(...completedWeights)}]
+        ? [
+            {
+              exerciseId: exercise.exerciseId,
+              weight: Math.max(...completedWeights),
+            },
+          ]
         : [];
     }),
     previousHistory,
