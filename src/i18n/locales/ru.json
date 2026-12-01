@@ -153,7 +153,11 @@
   },
   "exercises": {
     "title": "Упражнения",
-    "loadError": "Не удалось загрузить упражнения"
+    "loadError": "Не удалось загрузить упражнения",
+    "searchPlaceholder": "Поиск упражнений",
+    "clearSearch": "Очистить поиск",
+    "allGroups": "Все",
+    "noResults": "Упражнения не найдены"
   },
   "pickExercise": {
     "title": "Выбор упражнения"

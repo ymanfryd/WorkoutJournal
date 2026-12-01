@@ -151,7 +151,11 @@
   },
   "exercises": {
     "title": "Exercises",
-    "loadError": "Failed to load exercises"
+    "loadError": "Failed to load exercises",
+    "searchPlaceholder": "Search exercises",
+    "clearSearch": "Clear search",
+    "allGroups": "All",
+    "noResults": "No exercises found"
   },
   "pickExercise": {
     "title": "Pick exercise"

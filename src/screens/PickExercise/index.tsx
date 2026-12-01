@@ -1,7 +1,7 @@
-import {useAddExerciseToWorkout} from '@/hooks/useAddExerciseToWorkout';
-import {useExercises} from '@/hooks/useExercises';
-import {colors, radius, spacing} from '@/theme';
-import {FlashList} from '@shopify/flash-list';
+import { useAddExerciseToWorkout } from '@/hooks/useAddExerciseToWorkout';
+import { useExercises } from '@/hooks/useExercises';
+import { colors, radius, spacing } from '@/theme';
+import { FlashList } from '@shopify/flash-list';
 import {
   ActivityIndicator,
   Pressable,
@@ -9,28 +9,59 @@ import {
   Text,
   View,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {useNavigation} from '@react-navigation/native';
-import {useTranslation} from 'react-i18next';
-import {useState} from 'react';
-import {useWorkouts} from '@/hooks/useWorkouts';
-import {getWorkingWeight} from '@/utils/workingWeight';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { useWorkouts } from '@/hooks/useWorkouts';
+import { getWorkingWeight } from '@/utils/workingWeight';
+import type { MuscleGroup } from '@/api/exercises';
+import ExerciseFilters, {
+  EXERCISE_MUSCLE_GROUPS,
+} from '@/components/ExerciseFilters';
 
 const PickExercise = () => {
-  const {data, isLoading} = useExercises();
-  const {data: workouts = []} = useWorkouts();
-  const {mutate} = useAddExerciseToWorkout();
+  const { data, isLoading } = useExercises();
+  const { data: workouts = [] } = useWorkouts();
+  const { mutate } = useAddExerciseToWorkout();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<MuscleGroup | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const navigation = useNavigation();
-  const {t} = useTranslation();
+  const { t, i18n } = useTranslation();
 
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+  const sortedData = [...(data ?? [])].sort((a, b) => {
+    const groupA = EXERCISE_MUSCLE_GROUPS.indexOf(a.muscleGroup);
+    const groupB = EXERCISE_MUSCLE_GROUPS.indexOf(b.muscleGroup);
+    if (groupA !== groupB) return groupA - groupB;
+    const nameA = t(`exerciseNames.${a.id}`, { defaultValue: a.name });
+    const nameB = t(`exerciseNames.${b.id}`, { defaultValue: b.name });
+    return nameA.localeCompare(nameB, i18n.language);
+  });
+  const filteredData = sortedData.filter(exercise => {
+    if (selectedGroup && exercise.muscleGroup !== selectedGroup) return false;
+    if (!normalizedQuery) return true;
+
+    const searchableText = [
+      t(`exerciseNames.${exercise.id}`, { defaultValue: exercise.name }),
+      exercise.name,
+      t(`muscleGroups.${exercise.muscleGroup}`),
+      t(`categories.${exercise.category}`),
+    ]
+      .join(' ')
+      .toLocaleLowerCase();
+    return searchableText.includes(normalizedQuery);
+  });
   const onPickExercise = (id: string) => {
     setPendingId(id);
     const exercise = data?.find(item => item.id === id);
     mutate(
       {
         exerciseId: id,
-        workingWeight: exercise ? getWorkingWeight(exercise, workouts) : undefined,
+        workingWeight: exercise
+          ? getWorkingWeight(exercise, workouts)
+          : undefined,
       },
       {
         onSuccess: () => navigation.goBack(),
@@ -44,24 +75,42 @@ const PickExercise = () => {
     <SafeAreaView edges={['top']} style={styles.container}>
       <Pressable
         style={styles.closeContainer}
-        onPress={() => navigation.goBack()}>
+        onPress={() => navigation.goBack()}
+      >
         <Text style={styles.closeText}>{t('common.close')}</Text>
       </Pressable>
       <View style={styles.header}>
         <Text style={styles.title}>{t('pickExercise.title')}</Text>
       </View>
       <FlashList
-        data={data}
-        renderItem={({item}) => {
+        data={filteredData}
+        keyExtractor={item => item.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View style={styles.filterHeader}>
+            <ExerciseFilters
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              selectedGroup={selectedGroup}
+              onSelectedGroupChange={setSelectedGroup}
+            />
+          </View>
+        }
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>{t('exercises.noResults')}</Text>
+        }
+        renderItem={({ item }) => {
           const isThisPending = pendingId === item.id;
           return (
             <Pressable
               style={[styles.pickRow, isThisPending && styles.pickRowPending]}
               disabled={pendingId !== null}
-              onPress={() => onPickExercise(item.id)}>
+              onPress={() => onPickExercise(item.id)}
+            >
               <View style={styles.rowContent}>
                 <Text style={styles.pickRowName}>
-                  {t(`exerciseNames.${item.id}`, {defaultValue: item.name})}
+                  {t(`exerciseNames.${item.id}`, { defaultValue: item.name })}
                 </Text>
                 <Text style={styles.pickRowMeta}>
                   {t(`muscleGroups.${item.muscleGroup}`)}
@@ -104,6 +153,14 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
     fontWeight: '600',
+  },
+  listContent: { paddingVertical: spacing.md },
+  filterHeader: { marginHorizontal: spacing.md },
+  emptyText: {
+    paddingVertical: spacing.xl,
+    color: colors.textMuted,
+    fontSize: 15,
+    textAlign: 'center',
   },
   rowContent: {
     flex: 1,
