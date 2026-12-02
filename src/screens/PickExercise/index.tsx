@@ -69,7 +69,10 @@ const PickExercise = () => {
           exerciseId: id,
         },
         {
-          onSettled: () => setPendingId(null),
+          onSettled: () => {
+            setPendingId(null);
+            navigation.goBack();
+          },
         },
       );
     } else {
@@ -81,7 +84,10 @@ const PickExercise = () => {
             : undefined,
         },
         {
-          onSettled: () => setPendingId(null),
+          onSettled: () => {
+            setPendingId(null);
+            navigation.goBack();
+          },
         },
       );
     }
