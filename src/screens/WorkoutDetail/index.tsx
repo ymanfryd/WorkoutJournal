@@ -1,11 +1,10 @@
 import {colors, spacing, radius} from '@/theme';
-import {ActivityIndicator, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {
   StaticParamList,
   useNavigation,
   type StaticScreenProps,
 } from '@react-navigation/native';
-import Button from '@/ui/Button';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useDeleteWorkout} from '@/hooks/useDeleteWorkout';
 import {HistoryStack} from '@/navigation/HistoryStack';
@@ -51,15 +50,28 @@ function WorkoutDetailScreen({route}: Props) {
     <SafeAreaView style={styles.container}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}>
+        contentContainerStyle={styles.scrollContent}
+      >
         {isLoading && <ActivityIndicator color={colors.primary} />}
         {workout && (
           <View style={styles.card}>
-            <Text style={styles.title}>{formatDate(workout.date)}</Text>
-            <Text style={styles.meta}>
-              {tp('workout.exercisesCount', completedExercises.length)} ·{' '}
-              {formatDuration(workout.duration ?? 0)}
-            </Text>
+            <View style={styles.cardHeader}>
+              <View style={styles.cardTitle}>
+                <Text style={styles.title}>{formatDate(workout.date)}</Text>
+                <Text style={styles.meta}>
+                  {tp('workout.exercisesCount', completedExercises.length)} ·{' '}
+                  {formatDuration(workout.duration ?? 0)}
+                </Text>
+              </View>
+              <Pressable
+                style={styles.closeButton}
+                onPress={goBack}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back')}
+              >
+                <Text style={styles.closeButtonText}>×</Text>
+              </Pressable>
+            </View>
             {!workout.isActive && muscleSummary && (
               <View style={styles.muscleSummary}>
                 <Text style={styles.sectionLabel}>
@@ -99,17 +111,6 @@ function WorkoutDetailScreen({route}: Props) {
           </View>
         )}
       </ScrollView>
-      <View style={styles.actions}>
-        <Button text={t('common.back')} onPress={goBack} />
-        <Button
-          color={colors.danger}
-          disabled={deleteWorkout.isPending}
-          text={t('workoutDetail.deleteButton')}
-          onPress={() => {
-            deleteWorkout.mutate(id, {onSuccess: goBack});
-          }}
-        />
-      </View>
     </SafeAreaView>
   );
 }
@@ -123,21 +124,43 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.lg,
   },
+  closeButton: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  closeButtonText: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '500',
+  },
   scrollContent: {
     gap: spacing.md,
     paddingBottom: spacing.md,
   },
   scroll: {
     flex: 1,
-  },
-  actions: {
-    gap: spacing.sm,
+    overflow: 'visible',
   },
   card: {
     backgroundColor: colors.surface,
     padding: spacing.lg,
     borderRadius: radius.md,
     gap: spacing.xs,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  cardTitle: {
+    flex: 1,
   },
   title: {
     color: colors.text,
