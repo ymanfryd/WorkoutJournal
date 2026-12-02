@@ -1,5 +1,4 @@
 import { storage } from '@/storage/mmkv';
-import { delay } from '@/utils/delay';
 import type { MuscleId } from '@/data/muscles';
 import { increaseExerciseWorkingWeights } from '@/api/exercises';
 
@@ -51,7 +50,6 @@ function writeAll(workouts: Workout[]) {
 }
 
 export async function getWorkouts(): Promise<Workout[]> {
-  await delay(800);
   return readAll();
 }
 
@@ -62,7 +60,6 @@ export async function createWorkout(plan?: {
     sets: Array<{ reps: number; weight: number }>;
   }>;
 }): Promise<Workout> {
-  await delay(500);
   const workouts = readAll();
   if (workouts.some(w => w.isActive)) {
     throw new Error('Workout already active');
@@ -96,7 +93,6 @@ export async function createWorkout(plan?: {
 }
 
 export async function deleteWorkout(id: string): Promise<void> {
-  await delay(500);
   const workouts = readAll();
   const before = workouts.length;
   const updated = workouts.filter(w => w.id !== id);
@@ -110,7 +106,6 @@ export async function addExerciseToActiveWorkout(input: {
   exerciseId: string;
   workingWeight?: number;
 }): Promise<void> {
-  await delay(200);
   const workouts = readAll();
   const active = workouts.find(w => w.isActive);
   if (!active) throw new Error('No active workout');
@@ -136,7 +131,6 @@ export async function replaceExerciseInActiveWorkout(input: {
   workoutExerciseId: string;
   exerciseId: string;
 }): Promise<void> {
-  await delay(200);
   const workouts = readAll();
   const active = workouts.find(workout => workout.isActive);
   const exercise = active?.exercises.find(
@@ -177,14 +171,12 @@ export function getActiveWorkout(): Workout | null {
 }
 
 export async function getWorkoutById(id: string): Promise<Workout | null> {
-  await delay(300);
   const workouts = readAll();
   const workout = workouts.find(w => w.id === id);
   return workout ?? null;
 }
 
 export async function addSetToExercise(exerciseId: string) {
-  await delay(150);
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
   const exercise = activeWorkout?.exercises.find(we => we.id === exerciseId);
@@ -210,7 +202,6 @@ export async function updateSet(input: {
   setId: string;
   patch: Partial<WorkoutSet>;
 }) {
-  await delay(150);
   const { workoutExerciseId, setId, patch } = input;
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
@@ -232,7 +223,6 @@ export async function deleteSet(input: {
   workoutExerciseId: string;
   setId: string;
 }) {
-  await delay(150);
   const { workoutExerciseId, setId } = input;
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
@@ -253,7 +243,6 @@ export async function deleteSet(input: {
 export async function finishActiveWorkout(
   muscleSummary?: WorkoutMuscleSummary,
 ) {
-  await delay(150);
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
   if (!activeWorkout) throw new Error('No active workout');
@@ -285,7 +274,6 @@ export async function finishActiveWorkout(
 export async function deleteExerciseFromActiveWorkout(
   workoutExerciseId: string,
 ) {
-  await delay(150);
   const workouts = readAll();
   const activeWorkout = workouts.find(workout => workout.isActive);
   if (!activeWorkout) throw new Error('No active workout');
@@ -300,7 +288,6 @@ export async function deleteExerciseFromActiveWorkout(
 }
 
 export async function deleteEmptyActiveWorkout(): Promise<void> {
-  await delay(150);
   const workouts = readAll();
   const filtered = workouts.filter(w => !w.isActive);
   writeAll(filtered);
