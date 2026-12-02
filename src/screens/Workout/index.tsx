@@ -114,7 +114,10 @@ function SetRow({
             update({
               workoutExerciseId,
               setId: set.id,
-              patch: { weight: parseFloat(weight.replace(',', '.')) || 0 },
+              patch: {
+                weight: parseFloat(weight.replace(',', '.')) || 0,
+                completed: true,
+              },
             })
           }
         />
@@ -128,7 +131,7 @@ function SetRow({
           update({
             workoutExerciseId,
             setId: set.id,
-            patch: { reps: parseInt(reps, 10) || 0 },
+            patch: { reps: parseInt(reps, 10) || 0, completed: true },
           })
         }
       />

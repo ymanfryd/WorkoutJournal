@@ -123,7 +123,7 @@ export async function addExerciseToActiveWorkout(input: {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         reps: 8,
         weight: input.workingWeight ?? 0,
-        completed: false,
+        completed: true,
       },
     ],
   };
@@ -197,7 +197,7 @@ export async function addSetToExercise(exerciseId: string) {
     id: Date.now().toString(),
     reps: previousSet?.reps || 0,
     weight: previousSet?.weight || 0,
-    completed: false,
+    completed: true,
     targetReps: previousSet?.reps,
     targetWeight: previousSet?.weight,
   };
