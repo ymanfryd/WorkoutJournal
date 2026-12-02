@@ -1,5 +1,4 @@
 import {storage} from '@/storage/mmkv';
-import {delay} from '@/utils/delay';
 import type {MuscleId} from '@/data/muscles';
 import {getWorkingWeight} from '@/utils/workingWeight';
 import type {Workout} from '@/api/workouts';
@@ -367,7 +366,6 @@ const DEFAULT_EXERCISES: Exercise[] = [
 export async function createExercise(
   input: NewExercise,
 ): Promise<Exercise> {
-  await delay(200);
   const exercise: Exercise = {
     id: Date.now().toString(),
     isCustom: true,
@@ -384,7 +382,6 @@ export async function updateExercise(
   id: string,
   input: NewExercise,
 ): Promise<Exercise> {
-  await delay(200);
   const exercises = readAll();
   const existing = exercises.find(exercise => exercise.id === id);
   if (!existing || !existing.isCustom) {
@@ -440,7 +437,6 @@ export function increaseExerciseWorkingWeights(
 }
 
 export async function deleteExercise(id: string): Promise<void> {
-  await delay(200);
   const exercises = readAll();
   const updated = exercises.filter(i => i.id !== id);
   if (exercises.length === updated.length) {
@@ -486,12 +482,10 @@ function writeAll(exercises: Exercise[]) {
 }
 
 export async function getExercises(): Promise<Exercise[]> {
-  await delay(300);
   return readAll();
 }
 
 export async function getExerciseById(id: string) {
-  await delay(200);
   const allExercises = readAll();
   const exercise = allExercises.find(ex => ex.id === id);
   if (!exercise) {

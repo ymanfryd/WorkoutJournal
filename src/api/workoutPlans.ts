@@ -1,5 +1,4 @@
 import {storage} from '@/storage/mmkv';
-import {delay} from '@/utils/delay';
 
 export type WorkoutPlanSet = {
   id: string;
@@ -38,12 +37,10 @@ function newId() {
 }
 
 export async function getWorkoutPlans(): Promise<WorkoutPlan[]> {
-  await delay(100);
   return readAll();
 }
 
 export async function createWorkoutPlan(input: WorkoutPlanInput): Promise<WorkoutPlan> {
-  await delay(150);
   const plan: WorkoutPlan = {
     ...input,
     id: newId(),
@@ -57,7 +54,6 @@ export async function updateWorkoutPlan(
   id: string,
   input: WorkoutPlanInput,
 ): Promise<WorkoutPlan> {
-  await delay(150);
   const plans = readAll();
   if (!plans.some(plan => plan.id === id)) {
     throw new Error('Workout plan not found');
@@ -68,7 +64,6 @@ export async function updateWorkoutPlan(
 }
 
 export async function deleteWorkoutPlan(id: string): Promise<void> {
-  await delay(150);
   const plans = readAll();
   writeAll(plans.filter(plan => plan.id !== id));
 }
