@@ -14,9 +14,18 @@ cd android
 cd ..
 
 APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
-OUT="/tmp/WorkoutJournal($VERSION_NAME).apk"
-cp "$APK_SRC" "$OUT"
+DEST_DIR="$HOME/Desktop/wj"
+APK_VERSIONED="WorkoutJournal-$VERSION_NAME.apk"
+APK_LATEST="WorkoutJournal.apk"
+
+mkdir -p "$DEST_DIR"
+cp "$APK_SRC" "$DEST_DIR/$APK_VERSIONED"
+cp "$APK_SRC" "$DEST_DIR/$APK_LATEST"
 
 echo ""
-echo "Done. APK ready at $OUT"
+echo "Done. APKs ready at:"
+echo "  $DEST_DIR/$APK_VERSIONED"
+echo "  $DEST_DIR/$APK_LATEST"
 echo "Version: $VERSION_NAME (versionCode $VERSION_CODE)"
+echo ""
+echo "→ GitHub: gh release upload v$VERSION_NAME $DEST_DIR/$APK_LATEST"
