@@ -6,7 +6,6 @@ import {
   type StaticScreenProps,
 } from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useDeleteWorkout} from '@/hooks/useDeleteWorkout';
 import {HistoryStack} from '@/navigation/HistoryStack';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useWorkoutById} from '@/hooks/useWorkoutById';
@@ -24,12 +23,11 @@ function WorkoutDetailScreen({route}: Props) {
   const {id} = route.params;
   const navigation =
     useNavigation<NativeStackNavigationProp<HistoryStackParamList>>();
-  const deleteWorkout = useDeleteWorkout();
   const formatDate = useFormatDate();
   const {t} = useTranslation();
   const tp = usePlural();
 
-  const {data: workout, isLoading} = useWorkoutById(route.params.id);
+  const {data: workout, isLoading} = useWorkoutById(id);
   const {data: exercises} = useExercises();
   const muscleSummary =
     workout?.muscleSummary ??
